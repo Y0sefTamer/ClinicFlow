@@ -1,21 +1,18 @@
 const hash = require('../utils/hash');
 const jwt = require('../utils/jwt');
 const userRepository = require('../repositories/users.repository');
+const { errors } = require('../error');
 
 exports.registerUser = async ({ full_name, email, phone, password }) => {
   if (!full_name || !email || !password) {
-    const error = new Error('full_name, email, and password are required');
-    error.statusCode = 400;
-    throw error;
+    throw errors.fullNameEmailAndPasswordRequiredError;
   }
 
   const normalizedEmail = email.trim().toLowerCase();
 
   const existingUser = await userRepository.findByEmail(normalizedEmail);
   if (existingUser) {
-    const error = new Error('Email is already registered');
-    error.statusCode = 409;
-    throw error;
+    throw errors.userAlreadyExistsError;
   }
 
   const hashedPassword = await hash.hashPassword(password);
@@ -34,31 +31,23 @@ exports.registerUser = async ({ full_name, email, phone, password }) => {
 
 exports.loginUser = async ({ email, password }) => {
   if (!email || !password) {
-    const error = new Error('email and password are required');
-    error.statusCode = 400;
-    throw error;
+    throw errors.emailAndPasswordRequiredError;
   }
 
   const normalizedEmail = email.trim().toLowerCase();
   const user = await userRepository.findByEmail(normalizedEmail);
 
   if (!user) {
-    const error = new Error('Invalid email or password');
-    error.statusCode = 401;
-    throw error;
+    throw errors.userNotFoundError;
   }
 
   if (user.is_active === false) {
-    const error = new Error('Account is inactive');
-    error.statusCode = 403;
-    throw error;
+    throw errors.invalidAccessTokenError;
   }
 
   const isMatch = await hash.comparePassword(password, user.password_hash);
   if (!isMatch) {
-    const error = new Error('Invalid email or password');
-    error.statusCode = 401;
-    throw error;
+    throw errors.invalidPasswordError;
   }
 
   const token = jwt.createAccessToken({ userId: user.id, role: user.role });
@@ -68,16 +57,12 @@ exports.loginUser = async ({ email, password }) => {
 
 exports.getUserById = async (userId) => {
   if (!userId) {
-    const error = new Error('userId is required');
-    error.statusCode = 400;
-    throw error;
+    throw errors.userIdIsRequiredError;
   }
 
   const user = await userRepository.findById(userId);
   if (!user) {
-    const error = new Error('User not found');
-    error.statusCode = 404;
-    throw error;
+    throw errors.userNotFoundError;
   }
 
   const { password_hash, ...safeUser } = user;
