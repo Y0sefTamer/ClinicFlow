@@ -1,4 +1,4 @@
-const db = require('../../../common/db');
+const db = require('../../../common/db/db');
 
 exports.findByEmail = async (email) => {
   return db('users')
